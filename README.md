@@ -2,7 +2,7 @@
 
 A small, self-running Android rendering benchmark, and the results of running it on a default Android 15 device from two device clouds on 16 December 2026: Argent Cloud and Callstack Device Cloud.
 
-Videos: [side by side](comparison-side-by-side.mp4) · [4:5 social cut](argent-cloud-vs-callstack-social.mp4)
+Videos: [side by side](comparison-side-by-side.mp4) · [4:5 social cut](argent-cloud-vs-callstack-social.mp4) · [minimal cut](argent-cloud-vs-callstack-minimal.mp4)
 
 ## Result
 
@@ -84,4 +84,4 @@ It runs on any Android 8+ device or emulator, so you can also point `run.sh` at 
 - `results/`: raw JSON and gfxinfo output from all three runs.
 - `recordings/`: the untrimmed screen recordings from the third run.
 - `comparison/`: the comparison page (open `index.html` through a local web server).
-- `social/`: cards and the script that composes the 4:5 social cut.
+- `social/`: cards and the scripts that compose the two 4:5 social cuts (`make.sh`, `make-minimal.sh`).
