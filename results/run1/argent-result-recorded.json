@@ -1,0 +1,1 @@
+{"model":"sdk_gphone64_x86_64","refresh":60.000004,"stages":[{"name":"Light","layers":30,"avg_fps":46.7,"low1_fps":8.6,"stutters":7,"worst_ms":400.0,"frames":327},{"name":"Medium","layers":120,"avg_fps":40.3,"low1_fps":3.8,"stutters":14,"worst_ms":400.0,"frames":282},{"name":"Heavy","layers":360,"avg_fps":59.3,"low1_fps":60.0,"stutters":0,"worst_ms":50.0,"frames":415}]}

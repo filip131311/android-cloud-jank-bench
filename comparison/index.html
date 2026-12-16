@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android cloud jank benchmark</title>
+<meta name="claude:search" content="A side-by-side rendering benchmark of two cloud Android devices: Argent Cloud and Callstack Device Cloud. It shows two synchronized screen recordings of the same three-stage animation, a frame-rate chart, a results table, hardware specs and the test method. Light page in the Argent look. Also called an FPS comparison or jank test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+/* Argent Cloud dashboard tokens (light only, as the product is).
+   Layout: one reading column; the two recordings sit side by side as the
+   centrepiece, numbers follow, method and limits close the page. */
+:root {
+  color-scheme: light;
+  --bg: oklch(1 0 0);
+  --fg: oklch(0.148 0.004 228.8);
+  --primary: oklch(0.218 0.008 223.9);
+  --primary-fg: oklch(0.987 0.002 197.1);
+  --muted: oklch(0.963 0.002 197.1);
+  --muted-fg: oklch(0.50 0.021 213.5);
+  --border: oklch(0.925 0.005 214.3);
+  --other: oklch(0.72 0.014 214.4);
+  --good: oklch(0.55 0.12 165);
+  --bad: oklch(0.577 0.245 27.325);
+  --radius: 0.625rem;
+  --font: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 28px 24px 72px; display: flex; flex-direction: column; gap: 56px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--fg); }
+.brand svg { height: 22px; width: auto; display: block; }
+.brand span { font-size: 13px; font-weight: 500; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-fg); }
+.meta { font-size: 13px; color: var(--muted-fg); }
+h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 600; margin: 0; max-width: 20ch; text-wrap: balance; }
+h2 { font-size: 22px; letter-spacing: -0.015em; font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 65ch; }
+.lede { font-size: 18px; color: var(--muted-fg); }
+.intro { display: flex; flex-direction: column; gap: 18px; }
+section { display: flex; flex-direction: column; gap: 20px; }
+.note { font-size: 14px; color: var(--muted-fg); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Recordings */
+.stage { background: var(--muted); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.8); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; justify-items: center; }
+.phone { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 330px; min-width: 0; }
+.phone h3 { margin: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; background: var(--primary); flex: none; }
+.dot.o { background: var(--other); }
+.phone .sub { font-size: 13px; color: var(--muted-fg); }
+.phone video { width: 100%; aspect-ratio: 9 / 20; background: #0b0e11; border-radius: 14px; border: 1px solid var(--border); display: block; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+button { font: inherit; font-size: 14px; font-weight: 500; height: 36px; padding: 0 14px; border-radius: calc(var(--radius) * 0.8); border: 1px solid var(--border); background: var(--bg); color: var(--fg); cursor: pointer; }
+button:hover { background: var(--muted); }
+button.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); min-width: 92px; }
+button.primary:hover { opacity: 0.9; background: var(--primary); }
+button:focus-visible { outline: 3px solid color-mix(in oklch, var(--primary) 35%, transparent); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+/* Chart */
+.chart { display: flex; flex-direction: column; gap: 22px; }
+.group { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 16px; align-items: center; }
+.group .label { grid-row: span 2; font-weight: 500; }
+.group .label small { display: block; font-weight: 400; color: var(--muted-fg); font-size: 13px; }
+.track { position: relative; height: 26px; background: linear-gradient(to right, var(--border) 1px, transparent 1px) 0 0 / 16.666% 100%; border-right: 1px solid var(--border); }
+.bar { height: 100%; background: var(--primary); border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: var(--primary-fg); font-size: 13px; font-weight: 600; min-width: 2px; }
+.bar.o { background: var(--other); color: var(--fg); }
+.bar.out { padding: 0; overflow: visible; }
+.bar.out span { transform: translateX(calc(100% + 8px)); color: var(--fg); white-space: nowrap; }
+.axis { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; font-size: 12px; color: var(--muted-fg); }
+.axis div { display: flex; justify-content: space-between; }
+.legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
+.legend span { display: flex; align-items: center; gap: 8px; }
+
+/* Tables */
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+thead th { font-weight: 500; color: var(--muted-fg); background: var(--muted); font-size: 13px; }
+td.r, th.r { text-align: right; }
+tbody th { font-weight: 500; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.pill.g { color: var(--good); }
+.pill.b { color: var(--bad); }
+ul { margin: 0; padding-left: 20px; max-width: 65ch; display: flex; flex-direction: column; gap: 8px; }
+footer { font-size: 13px; color: var(--muted-fg); border-top: 1px solid var(--border); padding-top: 20px; }
+@media (max-width: 560px) {
+  .wrap { padding: 20px 16px 56px; gap: 44px; }
+  .stage { padding: 14px; }
+  .phones { gap: 12px; }
+  .group, .axis { grid-template-columns: 1fr; }
+  .group .label { grid-row: auto; }
+  .axis > span { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 128.152 24.6" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Argent">
+        <path d="M2.12237 12.7386L0.7395 19.3059H13.047L11.6642 12.7386H2.12237ZM2.12237 12.7386L8.01085 9.95294M31.4454 6.97962L36.0826 6.95294L37.4454 13.5202L25.5745 19.3059H13.4454L14.8082 12.7386H24.2117M25.5745 19.3059L24.2117 12.7386M24.2117 12.7386L36.0826 6.95294M31.4454 6.97962L30.0826 0.6H20.679L8.80821 6.22038L7.44538 12.7386L19.6219 12.7386L31.4454 6.97962ZM8.80821 6.22038H18.2117M19.6219 12.7386L18.2117 6.22038M18.2117 6.22038L30.0826 0.6" stroke="currentColor" stroke-width="1.2"/>
+        <g fill="currentColor">
+          <path d="M45.9161 19.143L52.9297 0.6H56.5971L63.5839 19.143H60.2912L58.5245 14.5603H50.8417L49.1017 19.143H45.9161ZM51.6983 11.9642H57.6678L54.6697 3.88477L51.6983 11.9642Z"/>
+          <path d="M72.7866 5.58013V8.25563H71.5017C70.2971 8.25563 69.4405 8.65298 68.9051 9.42119C68.3697 10.1894 68.102 11.1695 68.102 12.3351V19.143H65.2109V5.58013H67.7808L68.102 7.61987C68.4768 6.98411 68.9854 6.50728 69.6279 6.13642C70.2436 5.76556 71.0734 5.58013 72.1442 5.58013H72.7866Z"/>
+          <path d="M87.2728 5.58013V18.5868C87.2728 20.494 86.6839 21.9775 85.5596 23.0371C84.4085 24.0967 82.6417 24.6 80.2593 24.6C78.3854 24.6 76.8863 24.2026 75.7352 23.3815C74.5574 22.5603 73.9149 21.3947 73.8078 19.8848H76.7525C76.9131 20.653 77.3414 21.2358 77.9839 21.6596C78.6263 22.0834 79.4562 22.2689 80.4734 22.2689C83.0968 22.2689 84.4085 21.0238 84.4085 18.4808V16.9709C83.3913 18.4543 81.9189 19.196 79.938 19.196C78.6799 19.196 77.5556 18.9311 76.5919 18.3748C75.6014 17.8185 74.8251 17.0238 74.2897 15.9907C73.7275 14.9576 73.4598 13.7391 73.4598 12.3086C73.4598 10.9576 73.7275 9.76556 74.2897 8.70596C74.8519 7.67285 75.6282 6.87815 76.6186 6.29536C77.5823 5.71258 78.7066 5.42119 79.938 5.42119C80.9553 5.42119 81.8654 5.63311 82.615 6.03046C83.3645 6.4543 83.9534 7.0106 84.4353 7.69934L84.7565 5.58013H87.2728ZM83.311 15.5669C84.0337 14.7457 84.4085 13.6861 84.4085 12.3616C84.4085 11.0371 84.0337 9.95099 83.311 9.10331C82.5614 8.25563 81.5977 7.83179 80.4199 7.83179C79.2152 7.83179 78.2516 8.25563 77.5288 9.07682C76.7792 9.9245 76.4312 10.9841 76.4312 12.3086C76.4312 13.6331 76.7792 14.7192 77.5288 15.5404C78.2516 16.3881 79.2152 16.7854 80.4199 16.7854C81.5977 16.7854 82.5614 16.3881 83.311 15.5669Z"/>
+          <path d="M90.4192 8.73245C90.9814 7.67285 91.7577 6.87815 92.7749 6.29536C93.7922 5.71258 94.9433 5.42119 96.255 5.42119C97.5667 5.42119 98.7177 5.68609 99.735 6.21589C100.752 6.7457 101.529 7.51391 102.117 8.46755C102.706 9.44768 103.001 10.5868 103.028 11.8848C103.028 12.2556 103.001 12.6 102.947 12.9709H92.6143V13.1298C92.6679 14.3219 93.0426 15.249 93.7386 15.9377C94.4079 16.6265 95.318 16.9709 96.4423 16.9709C97.3257 16.9709 98.0753 16.7854 98.691 16.3616C99.2799 15.9377 99.6814 15.355 99.8956 14.5868H102.787C102.519 15.9642 101.85 17.1033 100.752 17.9775C99.6547 18.8781 98.2894 19.302 96.6565 19.302C95.211 19.302 93.9796 19.0371 92.9088 18.4543C91.838 17.8715 91.0349 17.0768 90.446 16.0172C89.8571 14.9841 89.5894 13.7656 89.5894 12.3881C89.5894 11.0106 89.8571 9.79205 90.4192 8.73245ZM100.083 10.8781C99.9491 9.89801 99.5476 9.1298 98.8783 8.57351C98.2091 8.01722 97.3793 7.72583 96.362 7.72583C95.3983 7.72583 94.5953 8.01722 93.8993 8.6C93.2033 9.18278 92.8285 9.9245 92.7214 10.8781H100.083Z"/>
+          <path d="M116.554 6.90464C117.572 7.91126 118.107 9.50066 118.107 11.6728V19.143H115.189V11.8318C115.189 10.5603 114.895 9.58013 114.359 8.89139C113.797 8.22914 112.994 7.88477 111.923 7.88477C110.772 7.88477 109.862 8.28212 109.22 9.07682C108.577 9.87152 108.256 10.9311 108.256 12.3086V19.143H105.365V5.58013H107.881L108.202 7.35497C109.22 6.08344 110.692 5.42119 112.593 5.42119C114.199 5.42119 115.537 5.9245 116.554 6.90464Z"/>
+          <path d="M121.62 8.09669H119.237V5.58013H121.62V1.79205H124.538V5.58013H127.83V8.09669H124.538V15.1695C124.538 15.6993 124.645 16.0967 124.859 16.3086C125.073 16.5205 125.421 16.6265 125.956 16.6265H128.151V19.143H125.367C124.056 19.143 123.092 18.8517 122.503 18.2424C121.914 17.6596 121.62 16.7325 121.62 15.4609V8.09669Z"/>
+        </g>
+      </svg>
+      <span>Cloud</span>
+    </div>
+    <div class="meta">Android rendering benchmark · 16 December 2026</div>
+  </header>
+
+  <div class="intro">
+    <h1>60 fps on Argent Cloud, 9 fps on Callstack's cloud device</h1>
+    <p class="lede">We ran the same animation on a default Android 15 device from each cloud, with the same 720 × 1600 screen. Argent Cloud held 60 fps through all three stages. Callstack Device Cloud started at its 30 fps ceiling and fell to 8.7 fps under the heaviest load.</p>
+  </div>
+
+  <section aria-labelledby="rec">
+    <h2 id="rec">The same 21 seconds on both devices</h2>
+    <div class="stage">
+      <div class="phones">
+        <div class="phone">
+          <h3><i class="dot"></i>Argent Cloud</h3>
+          <video id="va" src="argent.mp4" muted playsinline preload="auto" aria-label="Screen recording of the benchmark on Argent Cloud"></video>
+          <div class="sub">GPU rendering · 60 Hz display</div>
+        </div>
+        <div class="phone">
+          <h3><i class="dot o"></i>Callstack Device Cloud</h3>
+          <video id="vb" src="callstack.mp4" muted playsinline preload="auto" aria-label="Screen recording of the benchmark on Callstack Device Cloud"></video>
+          <div class="sub">Software rendering · 30 Hz display</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="play" type="button">Play</button>
+        <button type="button" data-t="2.4">Light</button>
+        <button type="button" data-t="9.4">Medium</button>
+        <button type="button" data-t="16.4">Heavy</button>
+        <button type="button" data-t="23.6">Result</button>
+      </div>
+    </div>
+    <p class="note">Both screens draw the scene from elapsed time, so they show the same moment. Watch the white marker at the bottom: it moves at constant speed, so evenly spaced ghosts mean every frame arrived and wide gaps mean frames were dropped. The bars under the FPS number are individual frame times.</p>
+  </section>
+
+  <section aria-labelledby="fps">
+    <h2 id="fps">Average frame rate by stage</h2>
+    <div class="legend"><span><i class="dot"></i>Argent Cloud</span><span><i class="dot o"></i>Callstack Device Cloud</span></div>
+    <div class="chart num" role="img" aria-label="Average fps. Light: Argent 60.0, Callstack 29.4. Medium: Argent 60.0, Callstack 21.4. Heavy: Argent 60.0, Callstack 8.7.">
+      <div class="group">
+        <div class="label">Light<small>30 blended layers</small></div>
+        <div class="track"><div class="bar" style="width:100%"><span>60.0</span></div></div>
+        <div class="track"><div class="bar o" style="width:49%"><span>29.4</span></div></div>
+      </div>
+      <div class="group">
+        <div class="label">Medium<small>120 blended layers</small></div>
+        <div class="track"><div class="bar" style="width:100%"><span>60.0</span></div></div>
+        <div class="track"><div class="bar o" style="width:35.7%"><span>21.4</span></div></div>
+      </div>
+      <div class="group">
+        <div class="label">Heavy<small>360 blended layers</small></div>
+        <div class="track"><div class="bar" style="width:100%"><span>60.0</span></div></div>
+        <div class="track"><div class="bar o out" style="width:14.5%"><span>8.7</span></div></div>
+      </div>
+      <div class="axis"><span></span><div><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60 fps</span></div></div>
+    </div>
+    <p class="note">Measured with no screen recorder running; the figures are from the third of three runs per device. Across runs, Callstack's averages moved by at most 0.2 fps between runs, Argent&#39;s stayed between 59.0 and 60.0, with one 117 ms frame in the first run.</p>
+  </section>
+
+  <section aria-labelledby="detail">
+    <h2 id="detail">Frame by frame</h2>
+    <div class="scroll">
+      <table class="num">
+        <thead><tr><th>Stage</th><th>Device</th><th class="r">Average fps</th><th class="r">1% low fps</th><th class="r">Frames over 50 ms</th><th class="r">Worst frame</th></tr></thead>
+        <tbody>
+          <tr><th rowspan="2">Light</th><td>Argent Cloud</td><td class="r">60.0</td><td class="r">60.0</td><td class="r">0 of 420</td><td class="r">16.7 ms</td></tr>
+          <tr><td>Callstack</td><td class="r">29.4</td><td class="r">30.0</td><td class="r">1 of 206</td><td class="r">166.7 ms</td></tr>
+          <tr><th rowspan="2">Medium</th><td>Argent Cloud</td><td class="r">60.0</td><td class="r">60.0</td><td class="r">0 of 420</td><td class="r">16.7 ms</td></tr>
+          <tr><td>Callstack</td><td class="r">21.4</td><td class="r">10.0</td><td class="r">57 of 150</td><td class="r">100.0 ms</td></tr>
+          <tr><th rowspan="2">Heavy</th><td>Argent Cloud</td><td class="r">60.0</td><td class="r">60.0</td><td class="r">0 of 420</td><td class="r">16.7 ms</td></tr>
+          <tr><td>Callstack</td><td class="r">8.7</td><td class="r">6.0</td><td class="r">60 of 61</td><td class="r">166.7 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Android's own frame statistics for the whole run agree: <span class="pill g">0.14% janky</span> on Argent Cloud (2 of 1,380 frames, 90th percentile 20 ms) against <span class="pill b">26.3% janky</span> on Callstack (124 of 472 frames, 90th percentile 200 ms).</p>
+  </section>
+
+  <section aria-labelledby="hw">
+    <h2 id="hw">What each cloud handed us</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>Argent Cloud</th><th>Callstack Device Cloud</th></tr></thead>
+        <tbody>
+          <tr><th>Android</th><td>15 (API 35)</td><td>15 (API 35)</td></tr>
+          <tr><th>Screen</th><td>720 × 1600, 320 dpi</td><td>720 × 1600, 320 dpi</td></tr>
+          <tr><th>Display refresh</th><td>60 Hz</td><td>30 Hz</td></tr>
+          <tr><th>Graphics</th><td>Intel UHD 770 GPU (Vulkan)</td><td>SwiftShader, rendered on the CPU</td></tr>
+          <tr><th>CPU cores</th><td>4, x86-64</td><td>2, arm64</td></tr>
+          <tr><th>Memory seen by Android</th><td>5.8 GiB</td><td>3.7 GiB</td></tr>
+          <tr><th>Device name</th><td>sdk_gphone64_x86_64</td><td>ADC_Android_15_2_CPU_3_GiB_RAM</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The gap comes from graphics. Argent Cloud gives the emulator a real GPU; Callstack's device draws every pixel on two CPU cores, so the frame rate falls as soon as the screen fills with blended layers.</p>
+  </section>
+
+  <section aria-labelledby="method">
+    <h2 id="method">How we measured, and what this does not show</h2>
+    <ul>
+      <li>The test app is a single hardware-accelerated Android view: 2 seconds of countdown, then three 7-second stages drawing 30, 120 and 360 translucent gradient circles. It times the gap between consecutive display frames and logs the result.</li>
+      <li>Each device ran the app three times without a recorder for the numbers, and once more with Android's built-in screen recorder for the videos. Recording costs frames, so the videos show lower figures on Callstack (19.4, 12.3 and 6.8 fps) than the table; Argent Cloud stayed at 60 fps while recording in this run and showed occasional hitches while recording in the two earlier ones.</li>
+      <li>Callstack's device has a 30 Hz display, so 30 fps is its maximum. In the light stage it reaches that ceiling.</li>
+      <li>This is one default device from each service on one day, and the two differ in CPU count, memory and architecture. We did not compare price or other device sizes.</li>
+      <li>The workload stresses pixel fill and blending, which is where a GPU helps most. An app that mostly waits on the network or on disk would show a smaller gap.</li>
+    </ul>
+  </section>
+
+  <footer>Benchmark source, raw results and recordings are in the reproduction repository. Run on Argent Cloud production (prod-1/emu-1) and Callstack Device Cloud via <code>adc</code> 0.5.1.</footer>
+</div>
+<script>
+(function () {
+  var a = document.getElementById('va'), b = document.getElementById('vb'), play = document.getElementById('play');
+  var jumps = Array.prototype.slice.call(document.querySelectorAll('button[data-t]'));
+  var rest = 17.5; // opening frame: mid heavy stage, where the two differ most
+  function seek(t) { try { a.currentTime = t; b.currentTime = t; } catch (e) {} }
+  function label() { play.textContent = a.paused ? (a.ended || a.currentTime > 25.5 ? 'Replay' : 'Play') : 'Pause'; }
+  [a, b].forEach(function (v) {
+    var park = function () { if (v.paused && v.currentTime < 0.5) v.currentTime = rest; };
+    if (v.readyState >= 1) park(); else v.addEventListener('loadedmetadata', park, { once: true });
+  });
+  play.addEventListener('click', function () {
+    if (a.paused) {
+      if (a.ended || a.currentTime > 25.5 || Math.abs(a.currentTime - rest) < 0.05) seek(0);
+      b.currentTime = a.currentTime;
+      Promise.all([a.play(), b.play()]).catch(function () {});
+    } else { a.pause(); b.pause(); }
+  });
+  jumps.forEach(function (j) { j.addEventListener('click', function () { seek(parseFloat(j.dataset.t)); mark(); }); });
+  function mark() {
+    var t = a.currentTime, cur = -1;
+    jumps.forEach(function (j, i) { if (t >= parseFloat(j.dataset.t) - 0.05) cur = i; });
+    jumps.forEach(function (j, i) { j.setAttribute('aria-pressed', i === cur ? 'true' : 'false'); });
+  }
+  a.addEventListener('timeupdate', function () {
+    if (!a.paused && Math.abs(a.currentTime - b.currentTime) > 0.25) b.currentTime = a.currentTime;
+    mark();
+  });
+  ['play', 'pause', 'ended'].forEach(function (e) { a.addEventListener(e, label); });
+  a.addEventListener('ended', function () { b.pause(); });
+  a.addEventListener('seeked', mark);
+})();
+</script>
+</body>
+</html>
